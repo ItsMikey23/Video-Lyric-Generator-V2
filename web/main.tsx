@@ -59,7 +59,7 @@ const App = () => {
   return (
     <>
       <h1>Pembuat Video Lirik</h1>
-      <Player component={Lyrics} inputProps={props} durationInFrames={frames} fps={fps} compositionWidth={width} compositionHeight={height} style={{width: wide ? '100%' : 360, maxWidth: '100%', margin: 'auto'}} controls />
+      <div className="panel">
       <label>1. Lagu (MP3)<br /><input type="file" accept="audio/*" onChange={(e) => e.target.files?.[0] && setAudio(URL.createObjectURL(e.target.files[0]))} /></label>
       <label>2. Lirik, satu baris per kalimat (format .lrc bisa langsung ditempel)
         <textarea rows={10} value={raw} onChange={(e) => setRaw(e.target.value)} /></label>
@@ -71,12 +71,18 @@ const App = () => {
         </div>
       )}
       <label>Judul file di layar<input type="text" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+      <div className="row">
       <label>Ukuran <select value={wide ? 'w' : 't'} onChange={(e) => setWide(e.target.value === 'w')}><option value="t">9:16 (TikTok/Reels)</option><option value="w">16:9 (YouTube)</option></select></label>
       <label>Huruf <select value={font} onChange={(e) => setFont(e.target.value)}><option value="Consolas, monospace">Consolas</option><option value="'Courier New', monospace">Courier New</option></select></label>
       <label>Warna cahaya <input type="color" value={accent} onChange={(e) => setAccent(e.target.value)} /></label>
+      </div>
       <label>Gambar latar (opsional) <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && setImage(URL.createObjectURL(e.target.files[0]))} /></label>
-      <button onClick={download} disabled={done !== null}>{done === null ? 'Unduh MP4' : `Merender… ${Math.round((done / frames) * 100)}%`}</button>
+      <button className="main" onClick={download} disabled={done !== null}>{done === null ? 'Unduh MP4' : `Merender… ${Math.round((done / frames) * 100)}%`}</button>
       <p role="alert">{error}</p>
+      </div>
+      <div className="stage">
+        <Player component={Lyrics} inputProps={props} durationInFrames={frames} fps={fps} compositionWidth={width} compositionHeight={height} style={{width: wide ? '100%' : 360, maxWidth: '100%', margin: 'auto'}} controls />
+      </div>
     </>
   );
 };
