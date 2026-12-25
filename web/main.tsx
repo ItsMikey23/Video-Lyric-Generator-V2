@@ -1,43 +1,81 @@
-import React, {useState} from 'react';
+import React, {useMemo, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Player} from '@remotion/player';
 import {renderMediaOnWeb} from '@remotion/web-renderer';
-import {TitleCard, defaults, video, Props} from '../src/Composition';
+import {Lyrics, defaults, Line} from '../src/Composition';
+
+const fps = 30;
+const stamp = (s: number) => `[${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}]`;
+const parse = (raw: string): Line[] =>
+  raw.split('\n').flatMap((row) => {
+    const m = row.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/);
+    return m && m[3].trim() ? [{time: Number(m[1]) * 60 + Number(m[2]), text: m[3].trim()}] : [];
+  }).sort((a, b) => a.time - b.time);
 
 const App = () => {
-  const [p, setP] = useState<Props>(defaults);
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(0);
+  const [title, setTitle] = useState(defaults.title);
+  const [raw, setRaw] = useState(defaults.lines.map((l) => stamp(l.time) + ' ' + l.text).join('\n'));
+  const [audio, setAudio] = useState('');
+  const [length, setLength] = useState(10);
+  const [image, setImage] = useState('');
+  const [accent, setAccent] = useState(defaults.accent);
+  const [font, setFont] = useState(defaults.font);
+  const [wide, setWide] = useState(false);
+  const [done, setDone] = useState<number | null>(null);
   const [error, setError] = useState('');
-  const field = (key: keyof Props, label: string, type = 'text') => (
-    <label>{label}<br /><input type={type} maxLength={120} value={p[key]} onChange={(e) => setP({...p, [key]: e.target.value})} /></label>
-  );
+  const tapper = useRef<HTMLAudioElement>(null);
+
+  const lines = useMemo(() => parse(raw), [raw]);
+  const props = {title, lines, audio, image, accent, font};
+  const frames = Math.max(1, Math.ceil(length * fps));
+  const width = wide ? 1920 : 1080;
+  const height = wide ? 1080 : 1920;
+
+  const mark = () => {
+    const rows = raw.split('\n');
+    const i = rows.findIndex((r) => r.trim() && !/^\[\d/.test(r));
+    if (i < 0 || !tapper.current) return;
+    rows[i] = stamp(tapper.current.currentTime) + ' ' + rows[i];
+    setRaw(rows.join('\n'));
+  };
   const download = async () => {
-    setBusy(true); setError(''); setDone(0);
+    setDone(0); setError('');
     try {
       const {getBlob} = await renderMediaOnWeb({
-        composition: {id: 'MyComp', component: TitleCard, ...video},
-        inputProps: p,
+        composition: {id: 'lirik', component: Lyrics, durationInFrames: frames, fps, width, height},
+        inputProps: props,
         licenseKey: 'free-license',
         onProgress: ({renderedFrames}) => setDone(renderedFrames),
       });
       const url = URL.createObjectURL(await getBlob());
-      Object.assign(document.createElement('a'), {href: url, download: 'video.mp4'}).click();
+      Object.assign(document.createElement('a'), {href: url, download: 'video-lirik.mp4'}).click();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     } catch (e) {
       setError('Gagal membuat video: ' + (e as Error).message);
     }
-    setBusy(false);
+    setDone(null);
   };
+
   return (
     <>
-      <h1>Pembuat Video</h1>
-      <Player component={TitleCard} inputProps={p} durationInFrames={video.durationInFrames} fps={video.fps} compositionWidth={video.width} compositionHeight={video.height} style={{width: '100%'}} controls loop />
-      {field('title', 'Judul')}
-      {field('subtitle', 'Keterangan')}
-      {field('bg', 'Warna latar', 'color')}
-      {field('color', 'Warna teks', 'color')}
-      <button onClick={download} disabled={busy}>{busy ? `Merender… ${Math.round((done / video.durationInFrames) * 100)}%` : 'Unduh MP4'}</button>
+      <h1>Pembuat Video Lirik</h1>
+      <Player component={Lyrics} inputProps={props} durationInFrames={frames} fps={fps} compositionWidth={width} compositionHeight={height} style={{width: wide ? '100%' : 360, maxWidth: '100%', margin: 'auto'}} controls />
+      <label>1. Lagu (MP3)<br /><input type="file" accept="audio/*" onChange={(e) => e.target.files?.[0] && setAudio(URL.createObjectURL(e.target.files[0]))} /></label>
+      <label>2. Lirik, satu baris per kalimat (format .lrc bisa langsung ditempel)
+        <textarea rows={10} value={raw} onChange={(e) => setRaw(e.target.value)} /></label>
+      {audio && (
+        <div>
+          <p>3. Hapus contoh, tempel lirik tanpa waktu, putar lagu, lalu klik tombol tiap baris mulai dinyanyikan.</p>
+          <audio ref={tapper} src={audio} controls onLoadedMetadata={(e) => setLength(e.currentTarget.duration)} />
+          <br /><button onClick={mark}>Tandai baris berikutnya</button>
+        </div>
+      )}
+      <label>Judul file di layar<input type="text" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+      <label>Ukuran <select value={wide ? 'w' : 't'} onChange={(e) => setWide(e.target.value === 'w')}><option value="t">9:16 (TikTok/Reels)</option><option value="w">16:9 (YouTube)</option></select></label>
+      <label>Huruf <select value={font} onChange={(e) => setFont(e.target.value)}><option value="Consolas, monospace">Consolas</option><option value="'Courier New', monospace">Courier New</option></select></label>
+      <label>Warna cahaya <input type="color" value={accent} onChange={(e) => setAccent(e.target.value)} /></label>
+      <label>Gambar latar (opsional) <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && setImage(URL.createObjectURL(e.target.files[0]))} /></label>
+      <button onClick={download} disabled={done !== null}>{done === null ? 'Unduh MP4' : `Merender… ${Math.round((done / frames) * 100)}%`}</button>
       <p role="alert">{error}</p>
     </>
   );
