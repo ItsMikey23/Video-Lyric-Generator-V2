@@ -72,22 +72,26 @@ export const Lyrics: React.FC<Props> = ({title, lines, audio, image, accent, fon
     }
     return {x, y: TOP + i * ROW + ROW / 2};
   };
-  // Kamera mengikuti kursor dengan halus (rata-rata posisi 0,7 detik terakhir).
-  let camX = 0, camY = 0;
-  for (let n = 0; n < 14; n++) {
-    const c = cursorAt(t - n * 0.05);
-    camX += c.x / 14;
-    camY += c.y / 14;
+  // Kamera meluncur halus: rata-rata berbobot posisi kursor sebelum dan sesudah saat ini.
+  let camX = 0, camY = 0, total = 0;
+  for (let n = -24; n <= 24; n++) {
+    const weight = 25 - Math.abs(n);
+    const c = cursorAt(t + n / 30);
+    camX += c.x * weight;
+    camY += c.y * weight;
+    total += weight;
   }
+  camX /= total;
+  camY /= total;
   const active = indexAt(t);
   const intro = ease((local - 0.2) / 1.6);
   const portrait = width < height;
   const near = (portrait ? 1.35 : 1.5) * (width / (portrait ? 1080 : 1920));
   const far = near * 0.6;
-  const zoom = far + (near - far) * intro + Math.sin(t * 0.7) * near * 0.03;
-  const fx = 480 + (camX - 480) * intro;
-  const fy = 480 + (camY - 480) * intro;
-  const tilt = -10 + Math.sin(t * 0.45) * 1.5;
+  const zoom = far + (near - far) * intro + Math.sin(local * 0.9) * near * 0.06;
+  const fx = 480 + (camX - 480) * intro + Math.sin(local * 0.8) * 45;
+  const fy = 480 + (camY - 480) * intro + Math.cos(local * 0.65) * 30;
+  const tilt = -10 + Math.sin(local * 0.7) * 2.5;
   const height_ = TOP + Math.max(lines.length + 2, 10) * ROW;
 
   return (

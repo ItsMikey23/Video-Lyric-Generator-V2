@@ -4,7 +4,6 @@ import {Player} from '@remotion/player';
 import {renderMediaOnWeb} from '@remotion/web-renderer';
 import {Lyrics, defaults, Line} from '../src/Composition';
 
-const fps = 30;
 const stamp = (s: number) => `[${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}]`;
 const parse = (raw: string): Line[] =>
   raw.split('\n').flatMap((row) => {
@@ -24,6 +23,7 @@ const App = () => {
   const [image, setImage] = useState('');
   const [accent, setAccent] = useState(defaults.accent);
   const [font, setFont] = useState(defaults.font);
+  const [fps, setFps] = useState(30);
   const [wide, setWide] = useState(false);
   const [done, setDone] = useState<number | null>(null);
   const [error, setError] = useState('');
@@ -51,6 +51,7 @@ const App = () => {
         composition: {id: 'lirik', component: Lyrics, durationInFrames: frames, fps, width, height},
         inputProps: props,
         licenseKey: 'free-license',
+        videoBitrate: 'very-high',
         onProgress: ({renderedFrames}) => setDone(renderedFrames),
       });
       const url = URL.createObjectURL(await getBlob());
@@ -90,6 +91,7 @@ const App = () => {
       <label>Huruf <select value={font} onChange={(e) => setFont(e.target.value)}><option value="Consolas, monospace">Consolas</option><option value="'Courier New', monospace">Courier New</option><option value="'Times New Roman', serif">Times New Roman</option></select></label>
       <label>Warna cahaya <input type="color" value={accent} onChange={(e) => setAccent(e.target.value)} /></label>
       </div>
+      <label>Kehalusan<select value={fps} onChange={(e) => setFps(Number(e.target.value))}><option value={30}>30 fps (render lebih cepat)</option><option value={60}>60 fps (lebih halus)</option></select></label>
       <label>Gambar latar (opsional) <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && setImage(URL.createObjectURL(e.target.files[0]))} /></label>
       <button className="main" onClick={download} disabled={done !== null}>{done === null ? 'Unduh MP4' : `Merender… ${Math.round((done / frames) * 100)}%`}</button>
       <p role="alert">{error}</p>
