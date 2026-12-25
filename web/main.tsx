@@ -17,8 +17,10 @@ const App = () => {
   const [raw, setRaw] = useState(defaults.lines.map((l) => stamp(l.time) + ' ' + l.text).join('\n'));
   const [audio, setAudio] = useState('');
   const [length, setLength] = useState(10);
-  const [from, setFrom] = useState(0);
-  const [until, setUntil] = useState(0); // 0 = sampai akhir lagu
+  const [fromText, setFrom] = useState('');
+  const [untilText, setUntil] = useState(''); // kosong = sampai akhir lagu
+  const from = Number(fromText);
+  const until = Number(untilText);
   const [image, setImage] = useState('');
   const [accent, setAccent] = useState(defaults.accent);
   const [font, setFont] = useState(defaults.font);
@@ -64,7 +66,7 @@ const App = () => {
     <>
       <h1>Pembuat Video Lirik</h1>
       <div className="panel">
-      <label>1. Lagu (MP3)<br /><input type="file" accept="audio/*" onChange={(e) => e.target.files?.[0] && (setAudio(URL.createObjectURL(e.target.files[0])), setFrom(0), setUntil(0))} /></label>
+      <label>1. Lagu (MP3)<br /><input type="file" accept="audio/*" onChange={(e) => e.target.files?.[0] && (setAudio(URL.createObjectURL(e.target.files[0])), setFrom(''), setUntil(''))} /></label>
       <label>2. Lirik, satu baris per kalimat (format .lrc bisa langsung ditempel)
         <textarea rows={10} value={raw} onChange={(e) => setRaw(e.target.value)} /></label>
       {audio && (
@@ -74,10 +76,10 @@ const App = () => {
           <br /><button onClick={mark}>Tandai baris berikutnya</button>
           <p>4. Potong lagu (detik). Geser pemutar di atas ke titik yang diinginkan, lalu klik tombolnya.</p>
           <div className="row">
-            <label>Mulai<input type="number" min={0} step={0.1} value={from} onChange={(e) => setFrom(Number(e.target.value))} />
-              <button onClick={() => setFrom(Number(tapper.current!.currentTime.toFixed(1)))}>Ambil dari pemutar</button></label>
-            <label>Selesai<input type="number" min={0} step={0.1} value={until || Number(length.toFixed(1))} onChange={(e) => setUntil(Number(e.target.value))} />
-              <button onClick={() => setUntil(Number(tapper.current!.currentTime.toFixed(1)))}>Ambil dari pemutar</button></label>
+            <label>Mulai<input type="number" min={0} step={0.1} placeholder="0" value={fromText} onChange={(e) => setFrom(e.target.value)} />
+              <button onClick={() => setFrom(tapper.current!.currentTime.toFixed(1))}>Ambil dari pemutar</button></label>
+            <label>Selesai<input type="number" min={0} step={0.1} placeholder={length.toFixed(1)} value={untilText} onChange={(e) => setUntil(e.target.value)} />
+              <button onClick={() => setUntil(tapper.current!.currentTime.toFixed(1))}>Ambil dari pemutar</button></label>
           </div>
           <p>Durasi video: {(end - start).toFixed(1)} detik</p>
         </div>
