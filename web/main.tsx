@@ -73,7 +73,7 @@ const App = () => {
       <label>Judul file di layar<input type="text" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
       <div className="row">
       <label>Ukuran <select value={wide ? 'w' : 't'} onChange={(e) => setWide(e.target.value === 'w')}><option value="t">9:16 (TikTok/Reels)</option><option value="w">16:9 (YouTube)</option></select></label>
-      <label>Huruf <select value={font} onChange={(e) => setFont(e.target.value)}><option value="Consolas, monospace">Consolas</option><option value="'Courier New', monospace">Courier New</option></select></label>
+      <label>Huruf <select value={font} onChange={(e) => setFont(e.target.value)}><option value="Consolas, monospace">Consolas</option><option value="'Courier New', monospace">Courier New</option><option value="'Times New Roman', serif">Times New Roman</option></select></label>
       <label>Warna cahaya <input type="color" value={accent} onChange={(e) => setAccent(e.target.value)} /></label>
       </div>
       <label>Gambar latar (opsional) <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && setImage(URL.createObjectURL(e.target.files[0]))} /></label>
